@@ -34,11 +34,9 @@ type SelDoc = {
 /**
  * Selecting text in a reply shows "Copy  Text  Markdown" above it. Markdown is what ⌘C already copies (Paseo's
  * copy handler on replies turns the selection into markdown), so that button just runs a copy; plain text
- * writes the selection's rendered text through the SDK's copyText. "Quote" hands the selection to `quote`, which adds it to that pane's composer;
- * "Comment" hands it to `comment`, which attaches it there for the user to comment on. Returns cleanup.
+ * writes the selection's rendered text through the SDK's copyText. "Quote" hands the selection to `quote`, which adds it to that pane's composer. Returns cleanup.
  */
-type Hand = (text: string, reply: DomElement) => void;
-export function selectionCopyMenu(enabled: () => boolean, quote?: Hand, comment?: Hand) {
+export function selectionCopyMenu(enabled: () => boolean, quote?: (text: string, reply: DomElement) => void) {
   if (Platform.OS !== "web" || typeof document === "undefined") return () => {};
   const selDoc = document as unknown as SelDoc;
   const style = document.createElement("style");
@@ -100,13 +98,12 @@ export function selectionCopyMenu(enabled: () => boolean, quote?: Hand, comment?
       });
       m.appendChild(button);
     }
-    const text = sel.toString();
-    const hands = ([[t("web.quote"), quote], [t("web.comment"), comment]] as const).filter((pair): pair is readonly [string, Hand] => !!pair[1]);
-    if (hands.length) m.appendChild(document.createElement("i"));
-    for (const [label, hand] of hands) {
+    if (quote) {
+      m.appendChild(document.createElement("i"));
       const button = document.createElement("button");
-      button.textContent = label;
-      button.addEventListener("click", () => (hide(), hand(text, reply)));
+      button.textContent = t("web.quote");
+      const text = sel.toString();
+      button.addEventListener("click", () => (hide(), quote(text, reply)));
       m.appendChild(button);
     }
     selDoc.body.appendChild(m);
