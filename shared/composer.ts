@@ -8,6 +8,8 @@ import { z } from "zod";
 const search = z.object({ query: z.string() });
 export const searchAgents = defineRpc({ name: "composer.agents", input: search, output: PluginAttachmentSearchPayloadSchema });
 export const searchModels = defineRpc({ name: "composer.models", input: search, output: PluginAttachmentSearchPayloadSchema });
+/** Comment's source (shared/comment.ts). Its passages come from the selection bar, so its picker has nothing to search. */
+export const searchComments = defineRpc({ name: "composer.comments", input: search, output: PluginAttachmentSearchPayloadSchema });
 export const AGENT_SOURCE = "agents";
 export const MODEL_SOURCE = "models";
 

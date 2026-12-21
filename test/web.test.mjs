@@ -360,6 +360,15 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
           document.execCommand = exec;
           checks.selectionCopyFailure = textDenied === 'Copy failed. Try again.' && mdFalse === textDenied && textOk === 'Copied' && copied[0] === 'Text' && copyMenu.isConnected;
           uncopy(); getSelection().removeAllRanges();
+          // Quote and Comment follow the copy buttons, in that order; Comment hands the selection and its reply over and closes the bar.
+          const handed = [];
+          const uncomment = load('web/selection-copy').selectionCopyMenu(() => true, (text) => handed.push(['quote', text]), (text, reply) => handed.push(['comment', text, reply.dataset.testid]));
+          getSelection().removeAllRanges(); getSelection().addRange(range);
+          document.dispatchEvent(new MouseEvent('mouseup')); await wait();
+          const bar = document.querySelector('[data-cp-select]'); const labels = [...bar.querySelectorAll('button')].map((b) => b.textContent);
+          bar.querySelectorAll('button')[3].click(); await wait(0);
+          checks.selectionComment = labels.join(',') === 'Text,Markdown,Quote,Comment' && JSON.stringify(handed) === JSON.stringify([['comment', 'Text', 'assistant-message']]) && !document.querySelector('[data-cp-select]');
+          uncomment(); getSelection().removeAllRanges();
           document.title = JSON.stringify({ checks, errors });
         })().catch((error) => { document.title = JSON.stringify({ error: error.stack, checks }); }).finally(() => fetch('/done'));
       </script></body></html>`;
@@ -382,7 +391,7 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
     assert.equal(report.error, undefined, report.error);
     assert.deepEqual(report.errors, []);
     for (const [check, passed] of Object.entries(report.checks)) assert.equal(passed, true, check);
-    assert.equal(Object.keys(report.checks).length, 47);
+    assert.equal(Object.keys(report.checks).length, 48);
   } finally {
     server?.closeAllConnections(); server?.close();
     rmSync(temp, { recursive: true, force: true });
