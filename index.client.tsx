@@ -20,8 +20,7 @@ import { getIconSet, getPrefs, type Prefs } from "./shared/timeline";
 import { HtmlItem, ImagesItem, NoticeItem, StackViewerHost, PlanItem, RecapItem, ReplyItem, StepsItem, ThoughtItem, TodoItem, ToolItem } from "./client/views";
 import { htmlData, htmlSchema } from "./client/html";
 import { recapSchema } from "./shared/recap";
-import { AGENT_SOURCE, MODEL_SOURCE, searchAgents, searchComments, searchModels } from "./shared/composer";
-import { COMMENT_SOURCE, commentItem, commentNumber } from "./shared/comment";
+import { AGENT_SOURCE, MODEL_SOURCE, searchAgents, searchModels } from "./shared/composer";
 import { bindStash, ComposerBridge, StashControl, toggleStash } from "./client/stash";
 
 const KIND = "chat-polish";
@@ -99,28 +98,14 @@ export default function contribute(client: PluginClientContext) {
       composer.setPrompt(next);
       await composer.focus({ selection: { start: next.length, end: next.length } }).catch(() => undefined);
     },
-    async (text, reply) => {
-      // Attached like a file, to that pane's composer; the user types the comment there and Paseo sends the passage with it.
-      const composer = composerNear<PluginComposer>(reply);
-      if (!composer) return;
-      const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-      composer.addAttachment({ sourceId: COMMENT_SOURCE, item: commentItem(text, { id, n: commentNumber(composer.attachments) }) });
-      await composer.focus().catch(() => undefined);
-    },
   );
   // Other agents and models, from the composer's attach menu or (web) an @ popup beside Paseo's own @ file list.
   let removeSources: Array<() => void> = [];
   const addSources = () => {
     removeSources.forEach((remove) => void remove());
-    removeSources = [
-      ...(currentPrefs().mentions === "off" ? [] : [
-        client.addAttachmentSource({ id: AGENT_SOURCE, title: t("composer.agentsTitle"), icon: "MessagesSquare", pickerTitle: t("composer.agentsPicker"), searchPlaceholder: t("composer.agentsSearch"), search: searchAgents }),
-        client.addAttachmentSource({ id: MODEL_SOURCE, title: t("composer.modelsTitle"), icon: "Cpu", pickerTitle: t("composer.modelsPicker"), searchPlaceholder: t("composer.modelsSearch"), search: searchModels }),
-      ]),
-      // Comment's passages (selection bar over a reply, web only): attachments must come from a registered source.
-      ...(Platform.OS !== "web" || currentPrefs().selectionCopy === "off" ? [] : [
-        client.addAttachmentSource({ id: COMMENT_SOURCE, title: t("composer.commentsTitle"), icon: "MessageSquareQuote", pickerTitle: t("composer.commentsPicker"), searchPlaceholder: t("composer.commentsSearch"), search: searchComments }),
-      ]),
+    removeSources = currentPrefs().mentions === "off" ? [] : [
+      client.addAttachmentSource({ id: AGENT_SOURCE, title: t("composer.agentsTitle"), icon: "MessagesSquare", pickerTitle: t("composer.agentsPicker"), searchPlaceholder: t("composer.agentsSearch"), search: searchAgents }),
+      client.addAttachmentSource({ id: MODEL_SOURCE, title: t("composer.modelsTitle"), icon: "Cpu", pickerTitle: t("composer.modelsPicker"), searchPlaceholder: t("composer.modelsSearch"), search: searchModels }),
     ];
   };
   addSources();
@@ -345,10 +330,9 @@ export default function contribute(client: PluginClientContext) {
   loadIcons();
   let diagrams = currentPrefs().diagrams;
   let mentions = currentPrefs().mentions;
-  let selectionCopy = currentPrefs().selectionCopy;
   const unsubscribePrefs = subscribePrefs(() => {
-    if (mentions !== currentPrefs().mentions || selectionCopy !== currentPrefs().selectionCopy) {
-      ({ mentions, selectionCopy } = currentPrefs());
+    if (mentions !== currentPrefs().mentions) {
+      mentions = currentPrefs().mentions;
       addSources();
     }
     earlyPhoneChat = undefined;

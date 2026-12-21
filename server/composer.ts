@@ -137,6 +137,3 @@ export async function readStashImages({ id }: { id: string }): Promise<{ images:
   const images = await Promise.all(item.images.map(async (image, i) => ({ ...image, data: (await readFile(join(imageDir(id), String(i)))).toString("base64") })));
   return { images };
 }
-
-/** Comments attach from the selection bar over a reply; the attach menu's picker for them stays empty. */
-export const searchCommentItems = async (_input: { query: string }): Promise<PluginAttachmentSearchPayload> => ({ items: [] });
